@@ -1,1 +1,11 @@
-npm test
+case "$PWD" in
+  //wsl.localhost/*|//wsl\$/*)
+    rest=${PWD#//*/}
+    distro=${rest%%/*}
+    dir=/${rest#*/}
+    MSYS_NO_PATHCONV=1 wsl.exe -d "$distro" -e bash -lc "cd '$dir' && npm test"
+    ;;
+  *)
+    npm test
+    ;;
+esac
