@@ -10,29 +10,30 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      DATABASE_URL: postgresql://shop:shop_secret@postgres:5432/shop_db
+      DATABASE_URL: mysql://shop:shop_secret@mysql:3306/shop_db
       REDIS_HOST: redis
       REDIS_PORT: 6379
     depends_on:
-      postgres:
+      mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
 
-  postgres:
-    image: postgres:17-alpine
-    container_name: shop-postgres
+  mysql:
+    image: mysql:8.4
+    container_name: shop-mysql
     restart: unless-stopped
     environment:
-      POSTGRES_USER: shop
-      POSTGRES_PASSWORD: shop_secret
-      POSTGRES_DB: shop_db
+      MYSQL_ROOT_PASSWORD: root_secret
+      MYSQL_DATABASE: shop_db
+      MYSQL_USER: shop
+      MYSQL_PASSWORD: shop_secret
     ports:
-      - '5432:5432'
+      - '3306:3306'
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mysql_data:/var/lib/mysql
     healthcheck:
-      test: [ 'CMD-SHELL', 'pg_isready -U shop -d shop_db' ]
+      test: ['CMD-SHELL', 'mysqladmin ping -h localhost -u shop -pshop_secret']
       interval: 5s
       timeout: 5s
       retries: 5
@@ -46,11 +47,11 @@ services:
     volumes:
       - redis_data:/data
     healthcheck:
-      test: [ 'CMD', 'redis-cli', 'ping' ]
+      test: ['CMD', 'redis-cli', 'ping']
       interval: 5s
       timeout: 3s
       retries: 5
 
 volumes:
-  postgres_data:
+  mysql_data:
   redis_data:

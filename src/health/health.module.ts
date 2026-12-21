@@ -8,4 +8,4 @@ import { TcpHealthIndicator } from './tcp.health.js';
   controllers: [HealthController],
   providers: [TcpHealthIndicator],
 })
-export class HealthModule { }
+export class HealthModule {}

@@ -26,7 +26,9 @@ describe('HealthController', () => {
         },
         {
           provide: ConfigService,
-          useValue: { get: vi.fn((_key: string, defaultValue: unknown) => defaultValue) },
+          useValue: {
+            get: vi.fn((_key: string, defaultValue: unknown) => defaultValue),
+          },
         },
       ],
     }).compile();
