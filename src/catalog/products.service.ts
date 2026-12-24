@@ -1,7 +1,20 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  pageQuery,
+  pageResult,
+  type Page,
+} from '../common/dto/pagination.dto.js';
 import { CategoriesService } from './categories.service.js';
 import type { CreateProductDto } from './dto/create-product.dto.js';
-import type { ListProductsQueryDto } from './dto/list-products-query.dto.js';
+import {
+  ProductSort,
+  type ListProductsQueryDto,
+} from './dto/list-products-query.dto.js';
 import type { UpdateProductDto } from './dto/update-product.dto.js';
 import type { Product } from './entities/product.entity.js';
 import {
@@ -22,7 +35,9 @@ export class ProductsService {
 
     const existingSku = await this.productRepository.findBySku(dto.sku);
     if (existingSku) {
-      throw new ConflictException(`Product with SKU "${dto.sku}" already exists`);
+      throw new ConflictException(
+        `Product with SKU "${dto.sku}" already exists`,
+      );
     }
 
     return this.productRepository.create({
@@ -35,11 +50,21 @@ export class ProductsService {
     });
   }
 
-  async findAll(query?: ListProductsQueryDto): Promise<Product[]> {
-    return this.productRepository.findAll({
+  async findAll(query?: ListProductsQueryDto): Promise<Page<Product>> {
+    const paging = pageQuery(query);
+    const sort = parseProductSort(query?.sort);
+    const result = await this.productRepository.findAll({
       categoryId: query?.categoryId,
       isActive: query?.isActive,
+      minPrice: query?.minPrice,
+      maxPrice: query?.maxPrice,
+      q: query?.q?.trim() || undefined,
+      sortField: sort.field,
+      sortDirection: sort.direction,
+      skip: paging.skip,
+      take: paging.limit,
     });
+    return pageResult(result.items, result.total, paging);
   }
 
   async findOne(id: string): Promise<Product> {
@@ -60,7 +85,9 @@ export class ProductsService {
     if (dto.sku !== undefined && dto.sku !== current.sku) {
       const existingSku = await this.productRepository.findBySku(dto.sku);
       if (existingSku && existingSku.id !== current.id) {
-        throw new ConflictException(`Product with SKU "${dto.sku}" already exists`);
+        throw new ConflictException(
+          `Product with SKU "${dto.sku}" already exists`,
+        );
       }
     }
 
@@ -77,5 +104,25 @@ export class ProductsService {
       throw new NotFoundException(`Product "${id}" not found`);
     }
     return updated;
+  }
+}
+
+function parseProductSort(sort?: ProductSort): {
+  field: 'name' | 'price' | 'createdAt';
+  direction: 'asc' | 'desc';
+} {
+  switch (sort) {
+    case ProductSort.NAME_DESC:
+      return { field: 'name', direction: 'desc' };
+    case ProductSort.PRICE_ASC:
+      return { field: 'price', direction: 'asc' };
+    case ProductSort.PRICE_DESC:
+      return { field: 'price', direction: 'desc' };
+    case ProductSort.CREATED_AT_ASC:
+      return { field: 'createdAt', direction: 'asc' };
+    case ProductSort.CREATED_AT_DESC:
+      return { field: 'createdAt', direction: 'desc' };
+    default:
+      return { field: 'name', direction: 'asc' };
   }
 }

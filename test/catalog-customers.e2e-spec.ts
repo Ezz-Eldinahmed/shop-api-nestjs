@@ -25,7 +25,9 @@ describe('Catalog, Customers & Swagger (e2e)', () => {
   it('documents all catalog and customer endpoints and schemas at /docs and /docs-json', async () => {
     await request(app.getHttpServer()).get('/docs').expect(200);
 
-    const res = await request(app.getHttpServer()).get('/docs-json').expect(200);
+    const res = await request(app.getHttpServer())
+      .get('/docs-json')
+      .expect(200);
     const paths = res.body.paths as Record<string, unknown>;
     const schemas = res.body.components?.schemas as Record<string, unknown>;
 
@@ -47,10 +49,21 @@ describe('Catalog, Customers & Swagger (e2e)', () => {
     expect(schemas.ErrorResponseDto).toBeDefined();
   });
 
+  async function adminToken(): Promise<string> {
+    const login = await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: 'admin@shop.local', password: 'Password123!' })
+      .expect(200);
+    return login.body.accessToken as string;
+  }
+
   it('handles categories and products CRUD with validation and consistent error format', async () => {
+    const token = await adminToken();
+    const suffix = Date.now().toString();
     const catRes = await request(app.getHttpServer())
       .post('/categories')
-      .send({ name: 'Apparel', description: 'Shirts and hoodies' })
+      .set('Authorization', `Bearer ${token}`)
+      .send({ name: `Apparel ${suffix}`, description: 'Shirts and hoodies' })
       .expect(201);
 
     const categoryId = catRes.body.id as string;
@@ -60,6 +73,7 @@ describe('Catalog, Customers & Swagger (e2e)', () => {
     // Reject float price, negative stock, bad SKU
     const invalidProd = await request(app.getHttpServer())
       .post('/products')
+      .set('Authorization', `Bearer ${token}`)
       .send({
         name: 'Cotton Shirt',
         sku: 'bad sku!',
@@ -79,11 +93,13 @@ describe('Catalog, Customers & Swagger (e2e)', () => {
       }),
     );
 
+    const sku = `SHIRT-BLK-${suffix}`;
     const prodRes = await request(app.getHttpServer())
       .post('/products')
+      .set('Authorization', `Bearer ${token}`)
       .send({
         name: 'Cotton Shirt',
-        sku: 'SHIRT-BLK-M',
+        sku,
         price: 49900,
         stock: 10,
         categoryId,
@@ -96,10 +112,11 @@ describe('Catalog, Customers & Swagger (e2e)', () => {
     const listRes = await request(app.getHttpServer())
       .get(`/products?categoryId=${categoryId}`)
       .expect(200);
-    expect(listRes.body).toHaveLength(1);
+    expect(listRes.body.data).toHaveLength(1);
 
     const patchRes = await request(app.getHttpServer())
       .patch(`/products/${productId}`)
+      .set('Authorization', `Bearer ${token}`)
       .send({ price: 45000, stock: 0, isActive: false })
       .expect(200);
 
@@ -122,9 +139,16 @@ describe('Catalog, Customers & Swagger (e2e)', () => {
   });
 
   it('registers and retrieves customers with validation and role support', async () => {
+    const token = await adminToken();
     const invalidCustomer = await request(app.getHttpServer())
       .post('/customers')
-      .send({ email: 'not-an-email', name: 'Bob', role: 'superadmin' })
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        email: 'not-an-email',
+        name: 'Bob',
+        password: 'CorrectHorse1',
+        role: 'superadmin',
+      })
       .expect(400);
 
     expect(invalidCustomer.body).toEqual(
@@ -136,17 +160,25 @@ describe('Catalog, Customers & Swagger (e2e)', () => {
       }),
     );
 
+    const email = `bob-${Date.now()}@example.com`;
     const regRes = await request(app.getHttpServer())
       .post('/customers')
-      .send({ email: 'bob@example.com', name: 'Bob Builder', role: 'admin' })
+      .set('Authorization', `Bearer ${token}`)
+      .send({
+        email,
+        name: 'Bob Builder',
+        password: 'CorrectHorse1',
+        role: 'admin',
+      })
       .expect(201);
 
     expect(regRes.body.role).toBe('admin');
 
     const getRes = await request(app.getHttpServer())
       .get(`/customers/${regRes.body.id}`)
+      .set('Authorization', `Bearer ${token}`)
       .expect(200);
 
-    expect(getRes.body.email).toBe('bob@example.com');
+    expect(getRes.body.email).toBe(email);
   });
 });

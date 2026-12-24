@@ -38,7 +38,8 @@ describe('Catalog Services', () => {
       expect(created.isActive).toBe(true);
 
       const list = await categoriesService.findAll();
-      expect(list).toHaveLength(1);
+      expect(list.data).toHaveLength(1);
+      expect(list.meta.total).toBe(1);
 
       const fetched = await categoriesService.findOne(created.id);
       expect(fetched.name).toBe('Electronics');
@@ -80,8 +81,11 @@ describe('Catalog Services', () => {
       expect(product.price).toBe(199900);
       expect(product.isActive).toBe(true);
 
-      const filtered = await productsService.findAll({ categoryId: category.id });
-      expect(filtered).toHaveLength(1);
+      const filtered = await productsService.findAll({
+        categoryId: category.id,
+      });
+      expect(filtered.data).toHaveLength(1);
+      expect(filtered.meta.total).toBe(1);
 
       const updated = await productsService.update(product.id, {
         price: 175000,

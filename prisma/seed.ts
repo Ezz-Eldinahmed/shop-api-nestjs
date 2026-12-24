@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { PrismaMariaDb } from '@prisma/adapter-mariadb';
+import * as argon2 from 'argon2';
 import { PrismaClient, UserRole } from '../src/generated/prisma/client.js';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -19,13 +20,16 @@ const CATEGORIES = [
 ];
 
 async function main() {
+  const passwordHash = await argon2.hash('Password123!');
+
   // 1 admin
   await prisma.user.upsert({
     where: { email: 'admin@shop.local' },
-    update: { name: 'Shop Admin', role: UserRole.admin },
+    update: { name: 'Shop Admin', role: UserRole.admin, passwordHash },
     create: {
       email: 'admin@shop.local',
       name: 'Shop Admin',
+      passwordHash,
       role: UserRole.admin,
     },
   });
@@ -35,10 +39,11 @@ async function main() {
     const email = `customer${i}@shop.local`;
     await prisma.user.upsert({
       where: { email },
-      update: { name: `Customer ${i}`, role: UserRole.customer },
+      update: { name: `Customer ${i}`, role: UserRole.customer, passwordHash },
       create: {
         email,
         name: `Customer ${i}`,
+        passwordHash,
         role: UserRole.customer,
       },
     });

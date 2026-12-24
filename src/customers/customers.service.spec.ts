@@ -26,6 +26,7 @@ describe('CustomersService', () => {
     const created = await customersService.register({
       email: 'Alice@Example.com',
       name: 'Alice Smith',
+      password: 'CorrectHorse1',
     });
 
     expect(created.id).toBeDefined();
@@ -33,7 +34,8 @@ describe('CustomersService', () => {
     expect(created.role).toBe(CustomerRole.CUSTOMER);
 
     const list = await customersService.findAll();
-    expect(list).toHaveLength(1);
+    expect(list.data).toHaveLength(1);
+    expect(list.meta.total).toBe(1);
 
     const fetched = await customersService.findOne(created.id);
     expect(fetched.email).toBe('alice@example.com');
@@ -43,6 +45,7 @@ describe('CustomersService', () => {
     const admin = await customersService.register({
       email: 'admin@example.com',
       name: 'Admin User',
+      password: 'CorrectHorse1',
       role: CustomerRole.ADMIN,
     });
 
@@ -53,12 +56,14 @@ describe('CustomersService', () => {
     await customersService.register({
       email: 'user@example.com',
       name: 'User One',
+      password: 'CorrectHorse1',
     });
 
     await expect(
       customersService.register({
         email: 'USER@example.com',
         name: 'User Two',
+        password: 'CorrectHorse1',
       }),
     ).rejects.toThrow(ConflictException);
   });

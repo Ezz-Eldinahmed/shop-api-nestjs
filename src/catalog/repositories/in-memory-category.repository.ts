@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Category } from '../entities/category.entity.js';
 import type {
+  CategoryListQuery,
+  CategoryPage,
   CategoryRepository,
   CreateCategoryData,
   UpdateCategoryData,
@@ -16,7 +18,9 @@ export class InMemoryCategoryRepository implements CategoryRepository {
     const category: Category = {
       id: randomUUID(),
       name: data.name,
-      ...(data.description !== undefined ? { description: data.description } : {}),
+      ...(data.description !== undefined
+        ? { description: data.description }
+        : {}),
       isActive: data.isActive,
       createdAt: now,
       updatedAt: now,
@@ -25,8 +29,11 @@ export class InMemoryCategoryRepository implements CategoryRepository {
     return category;
   }
 
-  async findAll(): Promise<Category[]> {
-    return Array.from(this.store.values());
+  async findAll(query?: CategoryListQuery): Promise<CategoryPage> {
+    const items = Array.from(this.store.values());
+    const skip = query?.skip ?? 0;
+    const take = query?.take ?? items.length;
+    return { items: items.slice(skip, skip + take), total: items.length };
   }
 
   async findById(id: string): Promise<Category | null> {
@@ -52,7 +59,9 @@ export class InMemoryCategoryRepository implements CategoryRepository {
     const updated: Category = {
       ...existing,
       ...(data.name !== undefined ? { name: data.name } : {}),
-      ...(data.description !== undefined ? { description: data.description } : {}),
+      ...(data.description !== undefined
+        ? { description: data.description }
+        : {}),
       ...(data.isActive !== undefined ? { isActive: data.isActive } : {}),
       updatedAt: new Date(),
     };

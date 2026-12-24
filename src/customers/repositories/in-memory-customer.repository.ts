@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Customer } from '../entities/customer.entity.js';
-import type { CreateCustomerData, CustomerRepository } from './customer.repository.js';
+import type {
+  CreateCustomerData,
+  CustomerListQuery,
+  CustomerPage,
+  CustomerRepository,
+} from './customer.repository.js';
 
 @Injectable()
 export class InMemoryCustomerRepository implements CustomerRepository {
@@ -21,8 +26,11 @@ export class InMemoryCustomerRepository implements CustomerRepository {
     return customer;
   }
 
-  async findAll(): Promise<Customer[]> {
-    return Array.from(this.store.values());
+  async findAll(query?: CustomerListQuery): Promise<CustomerPage> {
+    const items = Array.from(this.store.values());
+    const skip = query?.skip ?? 0;
+    const take = query?.take ?? items.length;
+    return { items: items.slice(skip, skip + take), total: items.length };
   }
 
   async findById(id: string): Promise<Customer | null> {

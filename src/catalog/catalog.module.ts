@@ -1,27 +1,29 @@
 import { Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module.js';
 import { CategoriesController } from './categories.controller.js';
 import { CategoriesService } from './categories.service.js';
 import { ProductsController } from './products.controller.js';
 import { ProductsService } from './products.service.js';
 import { CATEGORY_REPOSITORY } from './repositories/category.repository.js';
-import { InMemoryCategoryRepository } from './repositories/in-memory-category.repository.js';
-import { InMemoryProductRepository } from './repositories/in-memory-product.repository.js';
+import { PrismaCategoryRepository } from './repositories/prisma-category.repository.js';
+import { PrismaProductRepository } from './repositories/prisma-product.repository.js';
 import { PRODUCT_REPOSITORY } from './repositories/product.repository.js';
 
 @Module({
+  imports: [PrismaModule],
   controllers: [CategoriesController, ProductsController],
   providers: [
     CategoriesService,
     ProductsService,
     {
       provide: CATEGORY_REPOSITORY,
-      useClass: InMemoryCategoryRepository,
+      useClass: PrismaCategoryRepository,
     },
     {
       provide: PRODUCT_REPOSITORY,
-      useClass: InMemoryProductRepository,
+      useClass: PrismaProductRepository,
     },
   ],
-  exports: [CategoriesService, ProductsService],
+  exports: [CategoriesService, ProductsService, PRODUCT_REPOSITORY],
 })
 export class CatalogModule {}

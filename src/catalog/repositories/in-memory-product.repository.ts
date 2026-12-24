@@ -4,6 +4,7 @@ import type { Product } from '../entities/product.entity.js';
 import type {
   CreateProductData,
   ProductFilter,
+  ProductPage,
   ProductRepository,
   UpdateProductData,
 } from './product.repository.js';
@@ -29,20 +30,48 @@ export class InMemoryProductRepository implements ProductRepository {
     return product;
   }
 
-  async findAll(filter?: ProductFilter): Promise<Product[]> {
-    const products = Array.from(this.store.values());
-    if (!filter) {
-      return products;
-    }
-    return products.filter((product) => {
-      if (filter.categoryId !== undefined && product.categoryId !== filter.categoryId) {
+  async findAll(filter?: ProductFilter): Promise<ProductPage> {
+    let products = Array.from(this.store.values()).filter((product) => {
+      if (
+        filter?.categoryId !== undefined &&
+        product.categoryId !== filter.categoryId
+      ) {
         return false;
       }
-      if (filter.isActive !== undefined && product.isActive !== filter.isActive) {
+      if (
+        filter?.isActive !== undefined &&
+        product.isActive !== filter.isActive
+      ) {
+        return false;
+      }
+      if (filter?.minPrice !== undefined && product.price < filter.minPrice) {
+        return false;
+      }
+      if (filter?.maxPrice !== undefined && product.price > filter.maxPrice) {
+        return false;
+      }
+      if (
+        filter?.q &&
+        !product.name.toLowerCase().includes(filter.q.toLowerCase())
+      ) {
         return false;
       }
       return true;
     });
+
+    const field = filter?.sortField ?? 'name';
+    const direction = filter?.sortDirection === 'desc' ? -1 : 1;
+    products = products.sort((left, right) => {
+      const a = left[field];
+      const b = right[field];
+      if (a < b) return -1 * direction;
+      if (a > b) return 1 * direction;
+      return 0;
+    });
+
+    const skip = filter?.skip ?? 0;
+    const take = filter?.take ?? products.length;
+    return { items: products.slice(skip, skip + take), total: products.length };
   }
 
   async findById(id: string): Promise<Product | null> {

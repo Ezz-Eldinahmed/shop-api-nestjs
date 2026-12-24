@@ -1,4 +1,15 @@
-import { ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import {
+  pageQuery,
+  pageResult,
+  type Page,
+  type PaginationDto,
+} from '../common/dto/pagination.dto.js';
 import type { CreateCategoryDto } from './dto/create-category.dto.js';
 import type { UpdateCategoryDto } from './dto/update-category.dto.js';
 import type { Category } from './entities/category.entity.js';
@@ -23,13 +34,20 @@ export class CategoriesService {
 
     return this.categoryRepository.create({
       name: trimmedName,
-      ...(dto.description !== undefined ? { description: dto.description.trim() } : {}),
+      ...(dto.description !== undefined
+        ? { description: dto.description.trim() }
+        : {}),
       isActive: dto.isActive ?? true,
     });
   }
 
-  async findAll(): Promise<Category[]> {
-    return this.categoryRepository.findAll();
+  async findAll(query?: PaginationDto): Promise<Page<Category>> {
+    const paging = pageQuery(query);
+    const result = await this.categoryRepository.findAll({
+      skip: paging.skip,
+      take: paging.limit,
+    });
+    return pageResult(result.items, result.total, paging);
   }
 
   async findOne(id: string): Promise<Category> {
@@ -48,13 +66,17 @@ export class CategoriesService {
       normalizedName = dto.name.trim();
       const conflict = await this.categoryRepository.findByName(normalizedName);
       if (conflict && conflict.id !== current.id) {
-        throw new ConflictException(`Category "${normalizedName}" already exists`);
+        throw new ConflictException(
+          `Category "${normalizedName}" already exists`,
+        );
       }
     }
 
     const updated = await this.categoryRepository.update(id, {
       ...(normalizedName !== undefined ? { name: normalizedName } : {}),
-      ...(dto.description !== undefined ? { description: dto.description.trim() } : {}),
+      ...(dto.description !== undefined
+        ? { description: dto.description.trim() }
+        : {}),
       ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
     });
 

@@ -1,16 +1,18 @@
 import { Module } from '@nestjs/common';
+import { PrismaModule } from '../prisma/prisma.module.js';
 import { CustomersController } from './customers.controller.js';
 import { CustomersService } from './customers.service.js';
 import { CUSTOMER_REPOSITORY } from './repositories/customer.repository.js';
-import { InMemoryCustomerRepository } from './repositories/in-memory-customer.repository.js';
+import { PrismaCustomerRepository } from './repositories/prisma-customer.repository.js';
 
 @Module({
+  imports: [PrismaModule],
   controllers: [CustomersController],
   providers: [
     CustomersService,
     {
       provide: CUSTOMER_REPOSITORY,
-      useClass: InMemoryCustomerRepository,
+      useClass: PrismaCustomerRepository,
     },
   ],
   exports: [CustomersService],

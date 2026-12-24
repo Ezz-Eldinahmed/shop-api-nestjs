@@ -14,9 +14,19 @@ export interface UpdateCategoryData {
   isActive?: boolean;
 }
 
+export interface CategoryPage {
+  items: Category[];
+  total: number;
+}
+
+export interface CategoryListQuery {
+  skip?: number;
+  take?: number;
+}
+
 export interface CategoryRepository {
   create(data: CreateCategoryData): Promise<Category>;
-  findAll(): Promise<Category[]>;
+  findAll(query?: CategoryListQuery): Promise<CategoryPage>;
   findById(id: string): Promise<Category | null>;
   findByName(name: string): Promise<Category | null>;
   update(id: string, data: UpdateCategoryData): Promise<Category | null>;

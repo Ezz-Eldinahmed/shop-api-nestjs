@@ -7,23 +7,31 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
+  ApiForbiddenResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
   ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
+import { Roles } from '../common/decorators/roles.decorator.js';
 import { ErrorResponseDto } from '../common/dto/error-response.dto.js';
+import { PaginationDto } from '../common/dto/pagination.dto.js';
 import { CustomersService } from './customers.service.js';
 import { CustomerResponseDto } from './dto/customer-response.dto.js';
+import { PaginatedCustomersResponseDto } from './dto/paginated-customers-response.dto.js';
 import { RegisterCustomerDto } from './dto/register-customer.dto.js';
 
 @ApiTags('Customers')
+@ApiBearerAuth()
+@Roles('admin')
 @Controller('customers')
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
@@ -39,10 +47,13 @@ export class CustomersController {
   }
 
   @Get()
-  @ApiOperation({ summary: 'List all customers' })
-  @ApiOkResponse({ type: [CustomerResponseDto] })
-  findAll(): Promise<CustomerResponseDto[]> {
-    return this.customersService.findAll();
+  @ApiOperation({ summary: 'List customers' })
+  @ApiOkResponse({ type: PaginatedCustomersResponseDto })
+  @ApiForbiddenResponse({ type: ErrorResponseDto })
+  findAll(
+    @Query() query: PaginationDto,
+  ): Promise<PaginatedCustomersResponseDto> {
+    return this.customersService.findAll(query);
   }
 
   @Get(':id')
@@ -51,7 +62,9 @@ export class CustomersController {
   @ApiOkResponse({ type: CustomerResponseDto })
   @ApiBadRequestResponse({ type: ErrorResponseDto })
   @ApiNotFoundResponse({ type: ErrorResponseDto })
-  findOne(@Param('id', ParseUUIDPipe) id: string): Promise<CustomerResponseDto> {
+  findOne(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<CustomerResponseDto> {
     return this.customersService.findOne(id);
   }
 }
